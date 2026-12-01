@@ -5,8 +5,16 @@ description = "NVIDIA DLSS 5 neural rendering network in PyTorch, with weights e
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
-dependencies = ["numpy", "pillow", "safetensors"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+# SPEC 0 (https://scientific-python.org/specs/spec-0000/), checked 2026-12-01: Python 3.13 is the oldest release under 36
+# months old, and each floor below is the oldest release under 24 months old (numpy 2.2.0 of 2024-12-08, torch 2.6.0
+# of 2025-01-29, pillow 11.1.0 and safetensors 0.5.0 of 2025-01-02). CI runs the tests at exactly these versions.
+requires-python = ">=3.13"
+dependencies = ["numpy>=2.2", "pillow>=11.1", "safetensors>=0.5"]
 
 # Pick the PyTorch build for your hardware with one extra:
 #   uv sync --extra rocm   Radeon RX 7000/9000, Instinct (ROCm 7.2 wheels)
@@ -14,20 +22,26 @@ dependencies = ["numpy", "pillow", "safetensors"]
 #   uv sync --extra cpu    no GPU
 # The device is chosen at run time (`--device auto`): ROCm builds report themselves as "cuda" too.
 [project.optional-dependencies]
-rocm = ["torch"]
-cuda = ["torch"]
-cpu = ["torch"]
+# triton-rocm is listed because uv takes a package from a named index only when the project depends on it directly
+rocm = ["torch>=2.6", "triton-rocm>=3.8; sys_platform == 'linux'"]
+cuda = ["torch>=2.6"]
+cpu = ["torch>=2.6"]
 
 [tool.uv]
 conflicts = [[{ extra = "rocm" }, { extra = "cuda" }, { extra = "cpu" }]]
+# the lock resolves for the Pythons torch has wheels for; a newer Python is not excluded from `pip install`
+environments = ["python_full_version < '3.15'"]
+# only versions of torch with a Linux wheel count: at the lowest version the CPU index lists 2.6.0 for macOS alone (Linux has 2.6.0+cpu)
+required-environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pytest>=8.0"]
 
 [project.scripts]
 dlssnr = "dlssnr.cli:main"
 
 [tool.uv.sources]
+triton-rocm = [{ index = "pytorch-rocm", extra = "rocm" }]   # torch's ROCm wheels require it, and only this index has it
 torch = [
     { index = "pytorch-rocm", extra = "rocm" },
     { index = "pytorch-cuda", extra = "cuda" },
