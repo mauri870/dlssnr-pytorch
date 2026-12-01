@@ -1,5 +1,7 @@
 # dlssnr-pytorch
 
+[![SPEC 0 — Minimum Supported Dependencies](https://img.shields.io/badge/SPEC-0-green?labelColor=%23004811&color=%235CA038)](https://scientific-python.org/specs/spec-0000/)
+
 NVIDIA's DLSS 5 neural rendering network ("DLSS-NR") in PyTorch.
 
 The network takes a colour frame and the library's conditioning controls and returns the enhanced frame, reproducing NVIDIA's output for the same input to about 45 to 49 dB PSNR.
@@ -37,13 +39,18 @@ reference implementation in PyTorch, written to reproduce NVIDIA's output, not t
 
 ## Setup
 
-Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). Pick the PyTorch build for your hardware:
+Python 3.13 or newer and [uv](https://docs.astral.sh/uv/). Pick the PyTorch build for your hardware:
 
 ```
 uv sync --extra rocm    # Radeon RX 7000/9000, Instinct (ROCm 7.2 wheels)
 uv sync --extra cuda    # NVIDIA (CUDA 13.0 wheels)
 uv sync --extra cpu     # no GPU
 ```
+
+The supported versions follow [SPEC 0](https://scientific-python.org/specs/spec-0000/): Python releases under 36 months
+old, and for the dependencies the releases under 24 months old: numpy 2.2, torch 2.6, Pillow 11.1 and safetensors 0.5
+are the floors (checked 2026-12-01). The CI runs the tests on the newest versions and, in a second job, on exactly the
+floors.
 
 `--device auto` (the default) uses the GPU when PyTorch sees one and the CPU otherwise; `cpu`, `cuda` and
 `cuda:N` force a choice (ROCm builds also report `cuda`). The GPU results above were measured on a
